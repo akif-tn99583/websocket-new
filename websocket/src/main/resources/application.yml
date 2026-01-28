@@ -1,0 +1,122 @@
+spring:
+  application:
+    name: websocket-gateway
+
+  data:
+    redis:
+      host: ${SPRING_REDIS_HOST:localhost}
+      port: ${SPRING_REDIS_PORT:6379}
+      password: ${SPRING_REDIS_PASSWORD:}
+      connect-timeout: 2s
+      jedis:
+        pool:
+          max-active: 20
+          max-idle: 10
+          min-idle: 5
+
+  kafka:
+    bootstrap-servers: ${SPRING_KAFKA_HOST:localhost}:${SPRING_KAFKA_PORT:9092}
+    consumer:
+      group-id: websocket-gateway-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      properties:
+        spring.json.trusted.packages: "*"
+        spring.json.value.default.type: java.util.Map
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      properties:
+        spring.json.add.type.headers: false
+
+  jackson:
+    property-naming-strategy: SNAKE_CASE
+    default-property-inclusion: non_null
+
+server:
+  port: ${SPRING_SERVER_PORT:8089}
+  servlet:
+    context-path: /
+  tomcat:
+    max-threads: 200
+    min-spare-threads: 10
+    max-connections: 10000
+    connection-timeout: 30000
+  address: 0.0.0.0
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,prometheus,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+      environment: ${spring.profiles.active:default}
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+  prometheus:
+    metrics:
+      export:
+        enabled: true
+
+info:
+  app:
+    name: ${spring.application.name}
+    environment: ${spring.profiles.active:default}
+    description: WebSocket Gateway for Real-time Communication
+
+logging:
+  level:
+    root: INFO
+    com.technonext: DEBUG
+    org.springframework.web.socket: DEBUG
+    org.springframework.messaging: DEBUG
+    org.apache.kafka.clients: WARN
+  pattern:
+    level: '%5p [${spring.application.name:},%X{traceId:-},%X{spanId:-}]'
+
+# WebSocket specific configurations
+websocket:
+  session:
+    timeout-minutes: 10
+    cleanup-interval-seconds: 120
+    max-sessions-per-user: 3
+  security:
+    allowed-origins:
+      - "*" # Configure properly for production
+    require-auth-token: true
+  heartbeat:
+    interval-seconds: 30
+    timeout-seconds: 60
+
+# Custom application properties
+app:
+  websocket:
+    stats:
+      log-interval-minutes: 5
+    redis:
+      key-prefix: "ws:"
+      session-ttl-minutes: 10
+    kafka:
+      topics:
+        bid-request-to-drivers: "bid-request-to-drivers"
+        bidding-started-for-rider: "bidding-started-for-rider"
+        new-bid-received-for-rider: "new-bid-received-for-rider"
+        bid-timeout-warning: "bid-timeout-warning"
+        bid-completed-notification: "bid-completed-notification"
+        auto-accept-notification: "auto-accept-notification"
+        bid-cancelled-notification: "bid-cancelled-notification"
+        counter-bid-request-to-driver: "counter-bid-request-to-driver"
+        driver-bid-submitted: "driver-bid-submitted"
+        rider-driver-selected: "rider-driver-selected"
+        rider-counter-bid-sent: "rider-counter-bid-sent"
+        driver-location-updated: "driver-location-updated"
